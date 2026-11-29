@@ -5,7 +5,7 @@ on:
     - cron: "0 9 * * *"   # todo dia às 06:00 (horário de Brasília)
   push:
     branches: [main]
-    paths: ["fixtures/selecao.json", "build.py", "style.css", ".github/workflows/atualizar.yml"]
+    paths: ["fixtures/selecao.json", "fixtures/analises.json", "build.py", "style.css", "app.js", ".github/workflows/atualizar.yml"]
   workflow_dispatch:       # botão "Run workflow" para atualizar na hora
 
 permissions:
@@ -53,6 +53,7 @@ jobs:
           git config user.email "robo@users.noreply.github.com"
           [ -d data ] && git add data/ || true
           git commit -m "Ranking de $(TZ=America/Sao_Paulo date +%d/%m/%Y)" || echo "Sem mudanças"
+          git pull --rebase -q || true
           git push
 
       - uses: actions/configure-pages@v5
