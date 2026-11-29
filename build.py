@@ -370,9 +370,11 @@ def build(data):
 <ol class="list grid">{"".join(product_card(it, c["name"]) for _, it, c in risers[:6])}</ol></div></section>"""
     total = sum(len(c["items"]) for c in cats)
     if STATIC:
-        lead = "Os produtos mais vendidos e mais bem avaliados do Mercado Livre, separados por categoria, com preço e link direto. Em breve, com o ranking oficial atualizado todo dia."
+        lead = "Os produtos mais vendidos e mais bem avaliados do Mercado Livre, separados por categoria, com preço e link direto."
         stamp = f"Preços consultados em {date_txt}"
-        fig3, fig3_txt = "4,6+", "nota mínima dos compradores"
+        notas = [i.get("rating") for c in cats for i in c["items"] if i.get("rating")]
+        fig3 = (f"{min(notas):.1f}+".replace(".", ",")) if notas else str(len(cats))
+        fig3_txt = "nota mínima dos compradores" if notas else "categorias"
     else:
         lead = "Todo dia, às 6h, consultamos o ranking oficial de cada categoria e mostramos aqui o que os brasileiros mais estão comprando, com preço e movimento no ranking."
         stamp = f"Atualizado em {date_txt} às {time_txt}"
