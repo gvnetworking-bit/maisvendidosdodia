@@ -34,6 +34,7 @@ jobs:
           ML_REFRESH_TOKEN: ${{ secrets.ML_REFRESH_TOKEN }}
           AFF_WORD: ${{ vars.AFF_WORD || 'gerval20062008' }}
           AFF_TOOL: ${{ vars.AFF_TOOL || '81578441' }}
+          BASE_PATH: ${{ vars.BASE_PATH }}
         run: python build.py
 
       - name: Guardar o novo token do Mercado Livre (ele vale só uma vez)
@@ -48,7 +49,7 @@ jobs:
         run: |
           git config user.name "robo-atualizador"
           git config user.email "robo@users.noreply.github.com"
-          git add data/
+          [ -d data ] && git add data/ || true
           git commit -m "Ranking de $(TZ=America/Sao_Paulo date +%d/%m/%Y)" || echo "Sem mudanças"
           git push
 
