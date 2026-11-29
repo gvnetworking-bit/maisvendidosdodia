@@ -3,7 +3,7 @@
    PICTURE: o próprio ranking com fotos, posições e setas de movimento
    COLOUR and TYPE: mar profundo #0a2540, céu #8fd3ff, branco, rosa sinal #ff5c8a; Hanken Grotesk
    LAYOUT: faixa escura com título e números, lista numerada, chips de categorias */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#07182b);--ink:light-dark(#0d1b2a,#eef4fa);--soft:light-dark(#516173,#a9bccd);--card:light-dark(#f4f7fa,#0e2338);--line:light-dark(#e1e8ef,#1d3650);--sea:#0a2540;--sky:#8fd3ff;--pink:#ff5c8a;--pinkInk:light-dark(#d6245a,#ff7aa0)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#07182b);--ink:light-dark(#0d1b2a,#eef4fa);--soft:light-dark(#516173,#a9bccd);--card:light-dark(#f4f7fa,#0e2338);--line:light-dark(#e1e8ef,#1d3650);--sea:#0a2540;--sky:#8fd3ff;--pink:#ff5c8a;--pinkInk:light-dark(#d6245a,#ff7aa0);--mlBlue:#2968c8;--mlGreen:light-dark(#008a43,#39c776)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
 a{color:inherit}
@@ -45,9 +45,9 @@ h3{font-weight:500;font-size:16px;line-height:1.3}
 .mv.new{background:var(--sky);color:var(--sea)}.mv.same{color:var(--soft)}
 .meta{font-size:13px;color:var(--soft)}
 .price{font-weight:700;font-size:22px;white-space:nowrap}.price.soft{font-size:16px;color:var(--soft);font-weight:500}
-.was{font-size:13px;color:var(--soft)}.was s{white-space:nowrap}.off{color:var(--pinkInk);font-weight:700}
-.btn{display:inline-flex;align-items:center;min-height:44px;padding:10px 18px;border-radius:10px;background:var(--pink);color:#fff;font-weight:700;text-decoration:none;font-size:15px;margin-top:auto;white-space:nowrap}
-.btn:hover{background:#ec3f72}
+.was{font-size:13px;color:var(--soft)}.was s{white-space:nowrap}.off{color:var(--mlGreen);font-weight:700}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:10px 18px;border-radius:10px;background:var(--mlBlue);color:#fff;font-weight:700;text-decoration:none;font-size:15px;margin-top:auto;white-space:nowrap}
+.btn:hover{background:#1f5bb3}
 a:focus-visible,summary:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips a{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:22px;border:1px solid var(--line);background:var(--bg);text-decoration:none;font-size:15px}
@@ -82,7 +82,7 @@ a.pic{text-decoration:none}
 .fav{min-width:44px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--pinkInk);font-size:22px;line-height:1;cursor:pointer}
 .fav[aria-pressed=true]{border-color:var(--pink)}
 .fav:focus-visible,.chip:focus-visible,th[role=button]:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
-.mv.deal{background:#1f9d63;color:#fff}
+.mv.deal{background:#008a43;color:#fff}
 .stars{position:relative;display:inline-block;width:76px;height:14px;background:linear-gradient(90deg,var(--line) 0 0);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 76 14'%3E%3Cg%3E%3Cpath id='s' d='M7 0l2.1 4.6 5 .5-3.8 3.3 1.1 4.9L7 10.8 2.6 13.3l1.1-4.9L-.1 5.1l5-.5z'/%3E%3Cuse href='%23s' x='15.5'/%3E%3Cuse href='%23s' x='31'/%3E%3Cuse href='%23s' x='46.5'/%3E%3Cuse href='%23s' x='62'/%3E%3C/g%3E%3C/svg%3E") 0 0/76px 14px;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 76 14'%3E%3Cg%3E%3Cpath id='s' d='M7 0l2.1 4.6 5 .5-3.8 3.3 1.1 4.9L7 10.8 2.6 13.3l1.1-4.9L-.1 5.1l5-.5z'/%3E%3Cuse href='%23s' x='15.5'/%3E%3Cuse href='%23s' x='31'/%3E%3Cuse href='%23s' x='46.5'/%3E%3Cuse href='%23s' x='62'/%3E%3C/g%3E%3C/svg%3E") 0 0/76px 14px}
 .stars span{position:absolute;inset:0 auto 0 0;background:#f5a623}
 /* ---- página de produto */
