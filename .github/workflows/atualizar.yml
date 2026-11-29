@@ -3,6 +3,9 @@ name: Atualizar site
 on:
   schedule:
     - cron: "0 9 * * *"   # todo dia às 06:00 (horário de Brasília)
+  push:
+    branches: [main]
+    paths: ["fixtures/selecao.json", "build.py", "style.css", ".github/workflows/atualizar.yml"]
   workflow_dispatch:       # botão "Run workflow" para atualizar na hora
 
 permissions:
