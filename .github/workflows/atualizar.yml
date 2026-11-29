@@ -1,0 +1,60 @@
+name: Atualizar site
+
+on:
+  schedule:
+    - cron: "0 9 * * *"   # todo dia às 06:00 (horário de Brasília)
+  workflow_dispatch:       # botão "Run workflow" para atualizar na hora
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Gerar páginas a partir da API do Mercado Livre
+        env:
+          ML_CLIENT_ID: ${{ secrets.ML_CLIENT_ID }}
+          ML_CLIENT_SECRET: ${{ secrets.ML_CLIENT_SECRET }}
+          ML_REFRESH_TOKEN: ${{ secrets.ML_REFRESH_TOKEN }}
+          AFF_WORD: ${{ vars.AFF_WORD || 'gerval20062008' }}
+          AFF_TOOL: ${{ vars.AFF_TOOL || '81578441' }}
+        run: python build.py
+
+      - name: Guardar o novo token do Mercado Livre (ele vale só uma vez)
+        if: hashFiles('.new_refresh_token') != ''
+        env:
+          GH_TOKEN: ${{ secrets.GH_PAT }}
+        run: |
+          gh secret set ML_REFRESH_TOKEN < .new_refresh_token
+          rm .new_refresh_token
+
+      - name: Salvar histórico do ranking
+        run: |
+          git config user.name "robo-atualizador"
+          git config user.email "robo@users.noreply.github.com"
+          git add data/
+          git commit -m "Ranking de $(TZ=America/Sao_Paulo date +%d/%m/%Y)" || echo "Sem mudanças"
+          git push
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+      - id: deploy
+        uses: actions/deploy-pages@v4
