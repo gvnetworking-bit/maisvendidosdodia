@@ -26,6 +26,8 @@ SITE = os.environ.get("SITE_URL", "https://maisvendidosdodia.com.br").rstrip("/"
 SITE_NAME = "Mais Vendidos do Dia"
 AFF_WORD = os.environ.get("AFF_WORD", "gerval20062008")
 AFF_TOOL = os.environ.get("AFF_TOOL", "81578441")
+BASE = os.environ.get("BASE_PATH", "").rstrip("/")  # ex.: /maisvendidosdodia enquanto o domínio não está ativo
+STATIC = False  # True quando o site usa a seleção fixa (sem API)
 BRT = timezone(timedelta(hours=-3))
 NOW = datetime.now(BRT)
 # Categorias sem ranking de produto ou fora do perfil do site
@@ -67,6 +69,8 @@ def img(url):
 def write(path, content):
     full = os.path.join(OUT, path)
     os.makedirs(os.path.dirname(full), exist_ok=True)
+    if BASE and path.endswith(".html"):
+        content = content.replace('href="/', f'href="{BASE}/').replace('src="/', f'src="{BASE}/')
     with open(full, "w", encoding="utf-8") as f:
         f.write(content)
 
@@ -234,7 +238,7 @@ def page(title, desc, path, body, schema=None, crumbs=None):
 <body>
 <header class="top"><div class="wrap bar">
 <a class="logo" href="/"><span class="dot" aria-hidden="true"></span>{SITE_NAME}</a>
-<nav class="menu"><a href="/categorias/">Categorias</a><a href="/em-alta/">Buscas em alta</a><a href="/sobre/">Como funciona</a></nav>
+<nav class="menu"><a href="/categorias/">Categorias</a>{'' if STATIC else '<a href="/em-alta/">Buscas em alta</a>'}<a href="/sobre/">Como funciona</a></nav>
 </div></header>
 {crumb_html}
 <main>{body}</main>
@@ -273,7 +277,7 @@ def product_card(it, cat_name=None, rank=True):
 <div class="pic">{pos}{pic}</div>
 <div class="info">{cat}<h3>{esc(it["name"])}</h3><div class="row">{move_badge(it)}{days}</div>
 {price_html}
-<a class="btn" href="{esc(aff(it["url"]))}" target="_blank" rel="sponsored noopener nofollow">Ver no Mercado Livre</a></div>
+<a class="btn" href="{esc(it.get("aff_url") or aff(it["url"]))}" target="_blank" rel="sponsored noopener nofollow">Ver no Mercado Livre</a></div>
 </li>"""
 
 
@@ -293,6 +297,12 @@ def cat_intro(c):
     items = c["items"]
     top = items[0]
     prices = [i["price"] for i in items if i.get("price")]
+    if STATIC:
+        prices = [i["price"] for i in items if i.get("price")]
+        txt = f'Selecionamos {len(items)} produtos de {esc(c["name"])} entre os mais vendidos e mais bem avaliados do Mercado Livre.'
+        if prices:
+            txt += f' Os preços vão de {brl(min(prices))} a {brl(max(prices))}.'
+        return txt
     parts = [f'O produto mais vendido em {esc(c["name"])} hoje é <b>{esc(top["name"])}</b>.']
     if top.get("days", 1) >= 2:
         parts.append(f'Ele está no ranking há {top["days"]} dias seguidos.')
@@ -313,7 +323,7 @@ def build(data):
         import shutil
         shutil.rmtree(OUT)
     os.makedirs(OUT)
-    date_txt = NOW.strftime("%d/%m/%Y")
+    date_txt = data.get("as_of") or NOW.strftime("%d/%m/%Y")
     time_txt = NOW.strftime("%H:%M")
     cats = data["categories"]
     for c in cats:
@@ -322,19 +332,23 @@ def build(data):
     # ---------------- páginas de categoria
     for c in cats:
         url = f"/categoria/{c['slug']}/"
-        title = f"Mais vendidos em {c['name']} hoje ({date_txt})"
-        desc = f"Top {len(c['items'])} de {c['name']} no Mercado Livre hoje: ranking oficial atualizado todo dia, com preço, posição e quem subiu desde ontem."
+        title = f"Mais vendidos em {c['name']} ({date_txt})" if STATIC else f"Mais vendidos em {c['name']} hoje ({date_txt})"
+        desc = (f"Os {len(c['items'])} produtos de {c['name']} mais vendidos e bem avaliados no Mercado Livre, com preço e link direto." if STATIC
+                else f"Top {len(c['items'])} de {c['name']} no Mercado Livre hoje: ranking oficial atualizado todo dia, com preço, posição e quem subiu desde ontem.")
+        stamp = f"Preços consultados em {date_txt}" if STATIC else f"Atualizado em {date_txt} às {time_txt}"
+        faq1 = ("Escolhemos produtos com muitas vendas e nota alta dos compradores no Mercado Livre. Em breve esta página passa a mostrar o ranking oficial de mais vendidos, atualizado todo dia." if STATIC
+                else f"Do ranking oficial de mais vendidos do Mercado Livre para a categoria {esc(c['name'])}, consultado automaticamente todos os dias. Nós não escolhemos nem pagamos pelas posições.")
         others = "".join(f'<a href="/categoria/{o["slug"]}/">{esc(o["name"])}</a>' for o in cats if o is not c)
         body = f"""<section class="hero small"><div class="wrap">
-<h1>Mais vendidos em {esc(c["name"])} hoje</h1>
-<p class="stamp">Atualizado em {date_txt} às {time_txt}</p>
+<h1>Mais vendidos em {esc(c["name"])}{"" if STATIC else " hoje"}</h1>
+<p class="stamp">{stamp}</p>
 <p class="lead">{cat_intro(c)}</p></div></section>
-<section class="band"><div class="wrap"><ol class="list">{"".join(product_card(i) for i in c["items"])}</ol></div></section>
+<section class="band"><div class="wrap"><ol class="list">{"".join(product_card(i, rank=not STATIC) for i in c["items"])}</ol></div></section>
 <section class="band alt"><div class="wrap faq">
 <h2>Perguntas frequentes</h2>
-<details><summary>De onde vem este ranking?</summary><p>Do ranking oficial de mais vendidos do Mercado Livre para a categoria {esc(c["name"])}, consultado automaticamente todos os dias. Nós não escolhemos nem pagamos pelas posições.</p></details>
+<details><summary>Como os produtos foram escolhidos?</summary><p>{faq1}</p></details>
 <details><summary>O preço é o mesmo do Mercado Livre?</summary><p>É o preço no momento da atualização ({date_txt}, {time_txt}). Ofertas mudam ao longo do dia, então o valor final é sempre o que aparece na página do produto.</p></details>
-<details><summary>O que significam as setas?</summary><p>▲ mostra quantas posições o produto subiu desde a atualização de ontem, ▼ quantas caiu, e "novo" indica que ele entrou no ranking hoje.</p></details>
+{"" if STATIC else '<details><summary>O que significam as setas?</summary><p>▲ mostra quantas posições o produto subiu desde a atualização de ontem, ▼ quantas caiu, e "novo" indica que ele entrou no ranking hoje.</p></details>'}
 </div></section>
 <section class="band"><div class="wrap"><h2>Outras categorias</h2><nav class="chips">{others}</nav></div></section>"""
         write(url.strip("/") + "/index.html", page(title, desc, url, body, itemlist_schema(title, c["items"], SITE + url), [("Categorias", "/categorias/"), (c["name"], None)]))
@@ -355,20 +369,28 @@ def build(data):
         riser_html = f"""<section class="band alt"><div class="wrap"><h2>Os que mais subiram desde ontem</h2>
 <ol class="list grid">{"".join(product_card(it, c["name"]) for _, it, c in risers[:6])}</ol></div></section>"""
     total = sum(len(c["items"]) for c in cats)
+    if STATIC:
+        lead = "Os produtos mais vendidos e mais bem avaliados do Mercado Livre, separados por categoria, com preço e link direto. Em breve, com o ranking oficial atualizado todo dia."
+        stamp = f"Preços consultados em {date_txt}"
+        fig3, fig3_txt = "4,6+", "nota mínima dos compradores"
+    else:
+        lead = "Todo dia, às 6h, consultamos o ranking oficial de cada categoria e mostramos aqui o que os brasileiros mais estão comprando, com preço e movimento no ranking."
+        stamp = f"Atualizado em {date_txt} às {time_txt}"
+        fig3, fig3_txt = len(risers), "subiram desde ontem"
+    trend_sec = (f'<section class="band"><div class="wrap"><h2>O que o Brasil está buscando agora</h2><nav class="chips hot">{trend_html}</nav><p class="meta"><a href="/em-alta/">Ver todas as buscas em alta</a></p></div></section>' if trend_html else "")
     body = f"""<section class="hero"><div class="wrap herogrid">
-<div><h1>Os mais vendidos do Mercado Livre, hoje</h1>
-<p class="lead">Todo dia, às 6h, consultamos o ranking oficial de cada categoria e mostramos aqui o que os brasileiros mais estão comprando, com preço e movimento no ranking.</p>
-<p class="stamp">Atualizado em {date_txt} às {time_txt}</p></div>
-<div class="figs"><div><b>{len(cats)}</b>categorias</div><div><b>{total}</b>produtos no ranking</div><div><b>{len(risers)}</b>subiram desde ontem</div></div>
+<div><h1>Os mais vendidos do Mercado Livre{"" if STATIC else ", hoje"}</h1>
+<p class="lead">{lead}</p>
+<p class="stamp">{stamp}</p></div>
+<div class="figs"><div><b>{len(cats)}</b>categorias</div><div><b>{total}</b>{"produtos selecionados" if STATIC else "produtos no ranking"}</div><div><b>{fig3}</b>{fig3_txt}</div></div>
 </div></section>
 <section class="band"><div class="wrap"><h2>O nº 1 de cada categoria</h2>
 <ol class="list grid">{"".join(product_card(t, t["_cat"]["name"], rank=False) for t in tops)}</ol></div></section>
 {riser_html}
-<section class="band"><div class="wrap"><h2>O que o Brasil está buscando agora</h2><nav class="chips hot">{trend_html}</nav>
-<p class="meta"><a href="/em-alta/">Ver todas as buscas em alta</a></p></div></section>
+{trend_sec}
 <section class="band alt"><div class="wrap"><h2>Todas as categorias</h2><nav class="chips">{cat_links}</nav></div></section>"""
     schema = {"@context": "https://schema.org", "@type": "WebSite", "name": SITE_NAME, "url": SITE + "/"}
-    write("index.html", page(f"Mais vendidos do Mercado Livre hoje ({date_txt}) | {SITE_NAME}",
+    write("index.html", page(f"Mais vendidos do Mercado Livre{'' if STATIC else ' hoje'} ({date_txt}) | {SITE_NAME}",
                              "Ranking diário dos produtos mais vendidos do Mercado Livre em cada categoria, com preço, quem subiu e as buscas em alta. Atualizado todo dia.",
                              "/", body, schema))
 
@@ -381,7 +403,7 @@ def build(data):
     # ---------------- buscas em alta
     allt = data.get("trends", [])
     lis = "".join(f'<li><span class="n">{i + 1}</span><a href="{esc(aff(t["url"]))}" target="_blank" rel="sponsored noopener nofollow">{esc(t["keyword"])}</a></li>' for i, t in enumerate(allt) if t.get("url"))
-    write("em-alta/index.html", page(f"Buscas em alta no Mercado Livre hoje ({date_txt}) | {SITE_NAME}",
+    if allt: write("em-alta/index.html", page(f"Buscas em alta no Mercado Livre hoje ({date_txt}) | {SITE_NAME}",
                                      "As 50 buscas que mais cresceram e as mais populares no Mercado Livre hoje, atualizadas todo dia.",
                                      "/em-alta/", f"""<section class="hero small"><div class="wrap"><h1>Buscas em alta no Mercado Livre hoje</h1>
 <p class="stamp">Atualizado em {date_txt} às {time_txt}</p><p class="lead">As 10 primeiras são as buscas que mais cresceram, as próximas 20 são as mais desejadas e as últimas 20 são as mais populares da semana, segundo o próprio Mercado Livre.</p></div></section>
@@ -389,7 +411,7 @@ def build(data):
 
     # ---------------- institucionais
     write("sobre/index.html", page(f"Como funciona | {SITE_NAME}", "Como montamos o ranking diário dos mais vendidos do Mercado Livre.", "/sobre/",
-                                   """<section class="hero small"><div class="wrap"><h1>Como funciona</h1></div></section><section class="band"><div class="wrap prose">
+                                   """<section class="hero small"><div class="wrap"><h1>Como funciona</h1></div></section><section class="band"><div class="wrap prose">""" + ("<p><b>Fase inicial:</b> por enquanto as páginas mostram uma seleção fixa de produtos mais vendidos e bem avaliados, com preços consultados na data indicada. O ranking automático diário entra no ar em breve.</p>" if STATIC else "") + """
 <p>Todos os dias, às 6h da manhã, um robô consulta a API oficial do Mercado Livre e baixa o ranking de mais vendidos de cada categoria e a lista de buscas em alta. Com esses dados, as páginas deste site são refeitas do zero.</p>
 <p>Comparamos o ranking do dia com o do dia anterior para mostrar quem subiu, quem caiu e quem é novidade. Não mudamos a ordem, não aceitamos pagamento por posição e não escrevemos avaliações falsas.</p>
 <p>Os links levam para o Mercado Livre com a nossa identificação de afiliado. Se você comprar, recebemos uma pequena comissão do Mercado Livre, e o preço para você é exatamente o mesmo. É isso que mantém o site no ar.</p>
@@ -403,7 +425,7 @@ def build(data):
                            '<section class="hero small"><div class="wrap"><h1>Página não encontrada</h1><p class="lead">O ranking muda todo dia e esta página pode ter saído do ar. <a href="/">Veja os mais vendidos de hoje</a>.</p></div></section>'))
 
     # ---------------- SEO técnico
-    urls = ["/", "/categorias/", "/em-alta/", "/sobre/", "/privacidade/"] + [f"/categoria/{c['slug']}/" for c in cats]
+    urls = ["/", "/categorias/"] + (["/em-alta/"] if allt else []) + ["/sobre/", "/privacidade/"] + [f"/categoria/{c['slug']}/" for c in cats]
     lastmod = NOW.strftime("%Y-%m-%d")
     sm = "".join(f"<url><loc>{SITE}{u}</loc><lastmod>{lastmod}</lastmod><changefreq>daily</changefreq></url>" for u in urls)
     write("sitemap.xml", f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{sm}</urlset>')
@@ -419,6 +441,11 @@ def build(data):
 if __name__ == "__main__":
     if len(sys.argv) > 2 and sys.argv[1] == "--mock":
         data = json.load(open(sys.argv[2], encoding="utf-8"))
+    elif not os.environ.get("ML_CLIENT_ID") and os.path.exists(os.path.join(ROOT, "fixtures", "selecao.json")):
+        # sem credenciais da API: publica a seleção fixa
+        STATIC = True
+        build(json.load(open(os.path.join(ROOT, "fixtures", "selecao.json"), encoding="utf-8")))
+        sys.exit(0)
     else:
         try:
             data = fetch_live()
