@@ -29,6 +29,7 @@ DATA = os.path.join(ROOT, "data")
 API = "https://api.mercadolibre.com"
 SITE = os.environ.get("SITE_URL", "https://maisvendidosdodia.com.br").rstrip("/")
 SITE_NAME = "Mais Vendidos do Dia"
+WA_CHANNEL = "https://whatsapp.com/channel/0029Vb9Z69142DcmaR3weH0J"
 AFF_WORD = os.environ.get("AFF_WORD", "gerval20062008")
 AFF_TOOL = os.environ.get("AFF_TOOL", "81578441")
 BASE = os.environ.get("BASE_PATH", "").rstrip("/")
@@ -452,7 +453,7 @@ def page(title, desc, path, body, schema=None, crumbs=None, og_img=None, og_type
 <footer class="foot"><div class="wrap">
 <p><b>{SITE_NAME}</b> mostra todos os dias os produtos mais vendidos de cada categoria do Mercado Livre, com preço, nota dos compradores, ficha técnica e histórico de preço.</p>
 <p>Transparência: participamos do Programa de Afiliados do Mercado Livre. Quando você compra pelos nossos links, recebemos uma comissão, sem nenhum custo a mais para você. A comissão não muda a ordem nem o que escrevemos. Preços e estoque podem mudar a qualquer momento: confira sempre na página do produto.</p>
-<p><a href="/sobre/">Como escolhemos</a> · <a href="/ofertas/">Ofertas do dia</a> · <a href="/categorias/">Todas as categorias</a> · <a href="/feed.xml">Receber por RSS</a> · <a href="/privacidade/">Privacidade</a></p>
+<p><a href="/sobre/">Como escolhemos</a> · <a href="/ofertas/">Ofertas do dia</a> · <a href="/categorias/">Todas as categorias</a> · <a href="{WA_CHANNEL}" target="_blank" rel="noopener">Canal no WhatsApp</a> · <a href="/feed.xml">Receber por RSS</a> · <a href="/privacidade/">Privacidade</a></p>
 <p class="small">Não somos o Mercado Livre nem temos ligação oficial com ele. Mercado Livre é marca de seus respectivos donos.</p>
 </div></footer>
 <script src="/app.js?v={CSS_VER}" defer></script>
@@ -742,7 +743,8 @@ def build(data, analises):
     body = f"""<section class="hero"><div class="wrap herogrid">
 <div><h1>Os mais vendidos do Mercado Livre, hoje</h1>
 <p class="lead">Todo dia de manhã trazemos a lista de mais vendidos de cada categoria, com nota dos compradores, prós e contras, ficha técnica e se o preço está bom.</p>
-<p class="stamp">{stamp}</p></div>
+<p class="stamp">{stamp}</p>
+<p><a class="btn wa" href="{WA_CHANNEL}" target="_blank" rel="noopener">Receba os mais vendidos no WhatsApp</a></p></div>
 <div class="figs"><div><b>{len(cats)}</b>categorias</div><div><b>{total}</b>produtos com análise</div><div><b>{nota(statistics.median(notas)) if notas else len(cats)}</b>{"nota mediana" if notas else "categorias"}</div></div>
 </div></section>
 <section class="band"><div class="wrap"><h2>O nº 1 de cada categoria</h2>
@@ -756,7 +758,7 @@ def build(data, analises):
 <li>Mostramos também os pontos de atenção, inclusive quando o título do anúncio não bate com a ficha técnica.</li>
 <li>Acompanhamos o preço todo dia para dizer se o desconto é real.</li>
 <li>Somos afiliados e deixamos isso claro em cada link. <a href="/sobre/">Saiba como trabalhamos</a>.</li></ul></div>
-<div class="prose"><h2>Volte amanhã</h2><p>A lista muda todo dia. Salve produtos nos <a href="/favoritos/">favoritos</a> (♡) para ver quando o preço baixar, ou adicione o site à tela inicial do celular.</p>
+<div class="prose"><h2>Volte amanhã</h2><p>A lista muda todo dia. Salve produtos nos <a href="/favoritos/">favoritos</a> (♡) para ver quando o preço baixar, ou adicione o site à tela inicial do celular. Para receber os destaques do dia sem precisar entrar no site, <a href="{WA_CHANNEL}" target="_blank" rel="noopener">siga nosso canal no WhatsApp</a>.</p>
 <nav class="chips">{cat_links}</nav></div></div></section>"""
     schema = {"@context": "https://schema.org", "@type": "WebSite", "name": SITE_NAME, "url": SITE + "/",
               "potentialAction": {"@type": "SearchAction", "target": SITE + "/busca/?q={search_term_string}", "query-input": "required name=search_term_string"}}
